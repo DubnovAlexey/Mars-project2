@@ -54,7 +54,7 @@
               <span id="site-audio-title" style="min-width:160px;display:inline-block;color:#fff;text-align:center;font-size:.9rem;"></span>
               <label for="site-audio-vol" style="color:#fff;margin-left:4px;font-size:.85rem;">${t("player.volume")}</label>
               <input id="site-audio-vol" type="range" min="0" max="1" step="0.01" value="0.5" style="width:120px; max-width:30vw;">
-              <audio id="site-audio" preload="auto" crossorigin="anonymous"></audio>
+              <audio id="site-audio" preload="metadata" crossorigin="anonymous"></audio>
             </div>
           </header>
         </div>

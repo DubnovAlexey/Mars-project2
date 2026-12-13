@@ -151,10 +151,18 @@
     color: #b22222;
 }
 
-.nasa-filters button.active,
-.nasa-filters button:hover {
+.nasa-filters button.active {
     background: #b22222;
     color: #fff;
+}
+
+/* Наведение — только там, где есть мышь: на iPhone после касания «наведение» залипало,
+   и выбранными казались сразу две кнопки */
+@media (hover: hover) {
+    .nasa-filters button:hover {
+        background: #b22222;
+        color: #fff;
+    }
 }
 
 .nasa-more {
