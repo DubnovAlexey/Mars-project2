@@ -1,8 +1,8 @@
 // js/common.js
-// Подключать после js/data.js и перед bootstrap.bundle.min.js
+// Подключать перед bootstrap.bundle.min.js. Данные нужны к DOMContentLoaded.
 // <script src="./js/data.js"></script>
 // <script src="./js/common.js"></script>
-// <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+// <script src="vendor/bootstrap-5.3.8/bootstrap.bundle.min.js"></script>
 
 (function () {
     // Хэш-функция для page -> стартовый индекс, чтобы страницы начинали с разных треков
@@ -12,7 +12,71 @@
         return Math.abs(h);
     }
 
+    // Только окна. Делегирование работает и для форм, которые run() добавит позже.
+    function installModalFallback() {
+        const instances = new WeakMap();
+        /** @type {{ hide: () => void } | null} */
+        let active = null;
+        class Modal {
+            static getInstance(el) { return instances.get(el) ?? null; }
+            static getOrCreateInstance(el) { return this.getInstance(el) ?? new Modal(el); }
+
+            constructor(el) {
+                this.el = el;
+                instances.set(el, this);
+            }
+
+            emit(name, relatedTarget) {
+                const event = new Event(name + ".bs.modal", {bubbles: true, cancelable: true});
+                event.relatedTarget = relatedTarget;
+                return this.el.dispatchEvent(event);
+            }
+
+            show(trigger) {
+                if (active === this || !this.emit("show", trigger)) return;
+                active?.hide();
+                active = this;
+                this.opener = trigger ?? document.activeElement;
+                this.el.style.display = "block";
+                this.el.removeAttribute("aria-hidden");
+                this.el.setAttribute("aria-modal", "true");
+                this.el.setAttribute("role", "dialog");
+                this.el.classList.add("show");
+                this.el.focus();
+                this.emit("shown", trigger);
+            }
+
+            hide() {
+                if (active !== this || !this.emit("hide")) return;
+                active = null;
+                this.el.classList.remove("show");
+                this.el.style.display = "none";
+                this.el.removeAttribute("aria-modal");
+                this.el.removeAttribute("role");
+                this.opener?.focus({preventScroll: true});
+                this.el.setAttribute("aria-hidden", "true");
+                this.emit("hidden");
+            }
+        }
+        window.bootstrap = {Modal};
+        document.addEventListener("click", event => {
+            const link = event.target.closest('[data-bs-toggle="modal"]');
+            if (link) {
+                event.preventDefault();
+                Modal.getOrCreateInstance(document.querySelector(link.dataset.bsTarget)).show(link);
+            } else if (event.target.closest('[data-bs-dismiss="modal"]')) {
+                active?.hide();
+            }
+        });
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") active?.hide();
+        });
+    }
+
     function run() {
+        // Последний <script> уже завершился, а обработчики load для Rover и Videos ещё впереди.
+        if (!window.bootstrap) installModalFallback();
+
         // Удаляем старые audio (кроме тех, что помечены data-keep="true")
         document.querySelectorAll("audio").forEach(a => {
             if (a.hasAttribute("data-keep")) return;
@@ -219,8 +283,8 @@
         }
         const savedPageValid = savedPage && Number.isInteger(savedPage.index) &&
             savedPage.index >= 0 && savedPage.index < playlist.length;
-        let currentIndex = savedPageValid ? savedPage.index : pageTrackIndex();
-        const savedTime = savedPageValid && Number.isFinite(savedPage.time) ? Math.max(0, savedPage.time) : 0;
+        let currentIndex = savedPageValid ? savedPage?.index : pageTrackIndex();
+        const savedTime = savedPageValid && Number.isFinite(savedPage?.time) ? Math.max(0, savedPage?.time) : 0;
 
 // ---------------------- Audio controls wiring ----------------------
         const audioEl = document.getElementById("site-audio");
